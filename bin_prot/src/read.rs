@@ -6,7 +6,7 @@ pub trait BinRead<'a>: Sized {
 
 #[derive(Debug)]
 pub struct Reader<'a> {
-nnn    buf: &'a [u8],
+    buf: &'a [u8],
     pos: usize,
 }
 
