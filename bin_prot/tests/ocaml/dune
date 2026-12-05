@@ -1,5 +1,6 @@
 (executable
  (name golden)
  (libraries bin_prot)
+ (flags (:standard -rectypes))
  (preprocess
   (pps ppx_bin_prot)))

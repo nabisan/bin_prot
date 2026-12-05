@@ -1,6 +1,6 @@
 #+OPTIONS: ^:nil
 
-bin_prot: binary wire format with #[derive(BinIo)].
+bin_prot: binary wire format and shape digests with #[derive(BinIo)].
 
 Architectures: x86_64, arm64.
 

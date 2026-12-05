@@ -9,6 +9,12 @@
 //! ```
 //!
 //! ```compile_fail
+//! #[derive(bin_prot::BinIo)]
+//! #[bin_prot(annotate = 3)]
+//! struct Px(i64);
+//! ```
+//!
+//! ```compile_fail
 //! struct Order;
 //! #[derive(bin_prot::BinIo)]
 //! struct Fill { order: Order }
@@ -19,13 +25,16 @@
 mod error;
 pub mod frame;
 mod impls;
+mod md5;
 mod read;
+mod shape;
 mod write;
 
 pub use bin_prot_derive::BinIo;
 pub use error::{Full, ReadError};
 pub use impls::{ByteBuf, Bytes};
 pub use read::{BinRead, Reader};
+pub use shape::{BinShape, Digest, Param, Shape, digest};
 pub use write::{BinWrite, Writer};
 
 const NEG_INT8: u8 = 0xff;

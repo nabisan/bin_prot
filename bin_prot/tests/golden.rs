@@ -1,7 +1,9 @@
 use std::collections::HashMap;
 use std::fmt::Debug;
 
-use bin_prot::{BinIo, BinRead, BinWrite, Bytes, frame, from_slice, to_vec};
+use bin_prot::{
+    BinIo, BinRead, BinShape, BinWrite, ByteBuf, Bytes, digest, frame, from_slice, to_vec,
+};
 
 #[derive(BinIo, Debug, PartialEq)]
 enum Side {
@@ -48,6 +50,97 @@ wide! {
     V260 V261 V262 V263 V264 V265 V266 V267 V268 V269 V270 V271 V272 V273 V274 V275 V276 V277 V278 V279
     V280 V281 V282 V283 V284 V285 V286 V287 V288 V289 V290 V291 V292 V293 V294 V295 V296 V297 V298 V299
 }
+
+#[derive(BinIo)]
+struct Pair(i64, String);
+
+#[derive(BinIo)]
+struct Quote<T> {
+    q: T,
+}
+
+#[derive(BinIo)]
+struct Holder {
+    a: Quote<i64>,
+    b: Quote<String>,
+}
+
+#[derive(BinIo)]
+enum Tree {
+    Leaf(i64),
+    Node(Box<Tree>, Box<Tree>),
+}
+
+#[derive(BinIo)]
+enum BTree<T> {
+    BLeaf(T),
+    BNode(Box<BTree<T>>, Box<BTree<T>>),
+}
+
+#[derive(BinIo)]
+enum Ping {
+    Ping(Option<Box<Pong>>),
+}
+
+#[derive(BinIo)]
+enum Pong {
+    Pong(Vec<Ping>),
+}
+
+#[derive(BinIo)]
+struct Id(i64);
+
+#[derive(BinIo)]
+#[bin_prot(annotate = "px")]
+struct Px(i64);
+
+#[derive(BinIo)]
+#[bin_prot(annotate = "atree")]
+enum ATree {
+    ALeaf,
+    ANode(Box<ATree>, Box<ATree>),
+}
+
+#[derive(BinIo)]
+struct Wrapped(i64, Box<WNode>);
+
+#[derive(BinIo)]
+enum WNode {
+    WLeaf,
+    WNode(Wrapped),
+}
+
+#[derive(BinIo)]
+struct RList {
+    head: i64,
+    tail: Option<Box<RList>>,
+}
+
+#[derive(BinIo)]
+struct Forest {
+    left: Tree,
+    right: Tree,
+}
+
+#[derive(BinIo)]
+struct Wr(i64, Box<WRec>);
+
+#[derive(BinIo)]
+struct WRec {
+    w: Option<Wr>,
+}
+
+#[derive(BinIo)]
+enum QTree {
+    QLeaf,
+    QNode(Quote<Box<QTree>>),
+}
+
+#[derive(BinIo)]
+struct Nest(Vec<Nest>);
+
+#[derive(BinIo)]
+enum Never {}
 
 fn golden() -> HashMap<&'static str, Vec<u8>> {
     include_str!("golden.txt")
@@ -181,4 +274,54 @@ fn derived() {
     let mut out = Vec::new();
     frame::write(&fill, &mut out);
     assert_eq!(out, g["frame fill"]);
+}
+
+fn shape<T: BinShape + ?Sized>(g: &HashMap<&str, Vec<u8>>, name: &str) {
+    let want = &g[format!("shape {name}").as_str()];
+    assert_eq!(digest::<T>().as_bytes(), &want[..], "{name}");
+}
+
+#[test]
+fn shapes() {
+    let g = golden();
+    shape::<()>(&g, "unit");
+    shape::<bool>(&g, "bool");
+    shape::<i8>(&g, "int");
+    shape::<i16>(&g, "int");
+    shape::<u8>(&g, "int");
+    shape::<u16>(&g, "int");
+    shape::<u32>(&g, "int");
+    shape::<i32>(&g, "int32");
+    shape::<i64>(&g, "int64");
+    shape::<usize>(&g, "nat0");
+    shape::<f64>(&g, "float");
+    shape::<str>(&g, "string");
+    shape::<String>(&g, "string");
+    shape::<&str>(&g, "string");
+    shape::<ByteBuf>(&g, "bytes");
+    shape::<Bytes<'_>>(&g, "bytes");
+    shape::<Option<i64>>(&g, "option");
+    shape::<Vec<i64>>(&g, "array");
+    shape::<[i64]>(&g, "array");
+    shape::<(i64, String)>(&g, "pair");
+    shape::<Pair>(&g, "pair");
+    shape::<Side>(&g, "side");
+    shape::<Fill<'_>>(&g, "fill");
+    shape::<Event>(&g, "event");
+    shape::<Quote<String>>(&g, "quote");
+    shape::<Holder>(&g, "holder");
+    shape::<Tree>(&g, "tree");
+    shape::<BTree<String>>(&g, "btree");
+    shape::<Ping>(&g, "ping");
+    shape::<Id>(&g, "id");
+    shape::<Box<Id>>(&g, "int64");
+    shape::<Px>(&g, "px");
+    shape::<ATree>(&g, "atree");
+    shape::<Wrapped>(&g, "wrapped");
+    shape::<RList>(&g, "rlist");
+    shape::<Forest>(&g, "forest");
+    shape::<Wr>(&g, "wr");
+    shape::<QTree>(&g, "qtree");
+    shape::<Nest>(&g, "nest");
+    shape::<Never>(&g, "never");
 }

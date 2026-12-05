@@ -1,6 +1,9 @@
 # Shape digest
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 90
+- TAGS: release
 
-Fingerprint of a type's wire shape, so two programs detect a mismatched type. Needed before rpc.
+BinShape, digest::<T>(), #[bin_prot(annotate)]; equal to OCaml's
+[%bin_digest] on every golden type. 0.2.0: derive now needs BinShape
+on every field type.
