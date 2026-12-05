@@ -1,0 +1,15 @@
+#+OPTIONS: ^:nil
+
+bin_prot: binary wire format with #[derive(BinIo)].
+
+Architectures: x86_64, arm64.
+
+#+begin_src sh
+make check
+make bench
+make golden
+#+end_src
+
+make golden needs an opam switch with bin_prot and ppx_bin_prot.
+
+MIT, see LICENSE.
