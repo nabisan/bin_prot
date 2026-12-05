@@ -15,6 +15,7 @@ pub enum ReadError {
     SumTag { ty: &'static str, tag: u16 },
     Utf8,
     EmptyType(&'static str),
+    Depth { ty: &'static str, max: usize },
     Trailing { used: usize, len: usize },
 }
 
@@ -33,6 +34,7 @@ impl fmt::Display for ReadError {
             ReadError::SumTag { ty, tag } => write!(f, "tag {tag} out of range for {ty}"),
             ReadError::Utf8 => f.write_str("string is not UTF-8"),
             ReadError::EmptyType(ty) => write!(f, "{ty} has no values"),
+            ReadError::Depth { ty, max } => write!(f, "{ty} nested deeper than {max}"),
             ReadError::Trailing { used, len } => write!(f, "value used {used} of {len} bytes"),
         }
     }

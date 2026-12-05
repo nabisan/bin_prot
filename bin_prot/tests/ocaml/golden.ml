@@ -36,6 +36,8 @@ type forest = { left : tree; right : tree } [@@deriving bin_io]
 type wr = int64 * wrec and wrec = { w : wr option } [@@deriving bin_io]
 type qtree = QLeaf | QNode of qtree quote [@@deriving bin_io]
 type nest = nest array [@@deriving bin_io]
+type pv = [ `B of int | `A ] [@@deriving bin_io]
+type pr = [ `Leaf | `Node of pr * pr ] [@@deriving bin_io]
 type never = | [@@deriving bin_shape]
 
 let hex b = String.concat "" (List.init (Bigarray.Array1.dim b) (fun i -> Printf.sprintf "%02x" (Char.code b.{i})))
@@ -104,6 +106,8 @@ let () =
   Printf.printf "shape wr %s\n" [%bin_digest: wr];
   Printf.printf "shape qtree %s\n" [%bin_digest: qtree];
   Printf.printf "shape nest %s\n" [%bin_digest: nest];
+  Printf.printf "shape pv %s\n" [%bin_digest: pv];
+  Printf.printf "shape pr %s\n" [%bin_digest: pr];
   Printf.printf "shape never %s\n" [%bin_digest: never];
   Printf.printf "frame fill %s\n"
     (hex (Bin_prot.Utils.bin_dump ~header:true bin_writer_fill

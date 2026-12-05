@@ -2,7 +2,7 @@ use std::collections::HashMap;
 use std::fmt::Debug;
 
 use bin_prot::{
-    BinIo, BinRead, BinShape, BinWrite, ByteBuf, Bytes, digest, frame, from_slice, to_vec,
+    BinIo, BinRead, BinShape, BinWrite, ByteBuf, Bytes, Shape, digest, frame, from_slice, to_vec,
 };
 
 #[derive(BinIo, Debug, PartialEq)]
@@ -141,6 +141,26 @@ struct Nest(Vec<Nest>);
 
 #[derive(BinIo)]
 enum Never {}
+
+struct Pv;
+
+impl BinShape for Pv {
+    fn shape() -> Shape {
+        Shape::PolyVariant(vec![("B", Some(u8::shape())), ("A", None)])
+    }
+}
+
+struct Pr;
+
+impl BinShape for Pr {
+    fn shape() -> Shape {
+        Shape::Def {
+            key: concat!(module_path!(), "::Pr"),
+            args: Vec::new(),
+            body: || Shape::PolyVariant(vec![("Leaf", None), ("Node", Some(<(Pr, Pr)>::shape()))]),
+        }
+    }
+}
 
 fn golden() -> HashMap<&'static str, Vec<u8>> {
     include_str!("golden.txt")
@@ -323,5 +343,7 @@ fn shapes() {
     shape::<Wr>(&g, "wr");
     shape::<QTree>(&g, "qtree");
     shape::<Nest>(&g, "nest");
+    shape::<Pv>(&g, "pv");
+    shape::<Pr>(&g, "pr");
     shape::<Never>(&g, "never");
 }

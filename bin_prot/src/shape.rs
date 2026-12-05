@@ -10,6 +10,7 @@ pub enum Shape {
     Tuple(Vec<Shape>),
     Record(Vec<(&'static str, Shape)>),
     Variant(Vec<(&'static str, Vec<Shape>)>),
+    PolyVariant(Vec<(&'static str, Option<Shape>)>),
     Var(usize),
     Def {
         key: &'static str,
@@ -132,6 +133,21 @@ impl Eval {
                     .collect();
                 constructor("variant", &[list(&cases)])
             }
+            Shape::PolyVariant(cases) => {
+                let mut cases: Vec<(&str, Md)> = cases
+                    .iter()
+                    .map(|(name, x)| {
+                        let x = match x {
+                            None => constructor("none", &[]),
+                            Some(x) => constructor("some", &[self.eval(venv, x)]),
+                        };
+                        (*name, x)
+                    })
+                    .collect();
+                cases.sort_by_key(|c| c.0);
+                let cases: Vec<Md> = cases.iter().map(|(n, x)| pair(&string(n), x)).collect();
+                constructor("poly_variant", &[list(&cases)])
+            }
             Shape::Var(i) => venv[*i],
             Shape::Def { key, args, body } => {
                 let args = self.all(venv, args);
@@ -174,6 +190,11 @@ fn walk(s: &Shape, via_vr: bool, seen: &mut Vec<&'static str>) {
             .iter()
             .flat_map(|(_, xs)| xs)
             .for_each(|x| walk(x, via_vr, seen)),
+        Shape::PolyVariant(cases) => {
+            for x in cases.iter().filter_map(|c| c.1.as_ref()) {
+                walk(x, via_vr, seen);
+            }
+        }
         Shape::Record(_) | Shape::Variant(_) | Shape::Var(_) => {}
         Shape::Def { key, args, body } => {
             if !seen.contains(key) {
